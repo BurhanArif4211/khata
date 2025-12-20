@@ -16,7 +16,8 @@ unsigned longestDirName(DIR *dirStream){
 	return longest;
 }
 
-void printDirBranch(DIR* dirStream){
+void printDirBranch(DIR* dirStream, char* parentDirName){
+	
 	unsigned longest=longestDirName(dirStream);//this tracks the largest name in a list for formatting
 	struct dirent *entry;
 	char* dirName;
@@ -32,11 +33,18 @@ void printDirBranch(DIR* dirStream){
 		//This shows an advanced format specifier trick, %.*s allows us to add an amount of string but the char and max is set by the third argument
 		printf("%.*s",longest - dirNameLen ,FILL_STRING(' ',255));
 		//this part checks dirent type
-		switch ((*entry).d_type){
+		switch (entry->d_type){
 			case DT_DIR:
 				printf("d");
+				if ((dirName[0] == '.' && dirNameLen == 1) || (dirName[1] == '.' && dirName[0] == '.'  && dirNameLen == 2)) {
+					break;}
+
+				snprintf(child_path, sizeof(child_path), "%s/%s", parentDirName, entry->d_name);
+				
+				DIR* childDirStream=opendir(child_path);
+				printf("\nRecusive call %s\n",child_path);
 				//recursively call this fuction again
-				snprintf(child_path, sizeof(child_path), "%s/%s", dirName, entry->d_name);
+				printDirBranch(childDirStream,child_path);
 
 			break;
 			case DT_REG:
@@ -54,10 +62,13 @@ int main (int argc, char* argv[]){
 	char* directoryToList=NULL;
 	DIR* direStream=NULL;
 	if(argc > 1) directoryToList=argv[1];
-	if(directoryToList == NULL) {direStream= opendir("./");}
+	if(directoryToList == NULL) {
+		directoryToList = "./";
+		direStream= opendir(directoryToList);
+	}
 	else {direStream = opendir(directoryToList);}
 	
-	printDirBranch(direStream);
+	printDirBranch(direStream,directoryToList);
 		
         return 0 ;
 }
